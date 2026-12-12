@@ -36,8 +36,17 @@ def get_partitioned_files(
     Returns:
         list[str]: A list of file paths corresponding to the partitioned files of the table.
 
+    Raises:
+        ValueError: If a filter names a column the table is not partitioned on.
     """
     partitions = table_config[PARTITION_COLUMNS_KEY]
+    if partition_select:
+        invalid = partition_select.keys() - set(partitions or [])
+        if invalid:
+            raise ValueError(
+                f"Table {table_name} is not partitioned on: {', '.join(sorted(invalid))}"
+            )
+
     bucket_name = table_config[BUCKET_KEY]
     partitions_len = len(partitions) if partitions is not None else 0
     partition_levels = "**/" * partitions_len + "*"

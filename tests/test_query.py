@@ -15,7 +15,7 @@ class TestGetPartitionedFiles(unittest.TestCase):
         self.table_name = "table1"
         self.instance_name = "example_instance"
         self.table_config = {
-            "partition_columns": ["date"],
+            "partition_columns": ["partition_col1"],
             "bucket": "example_bucket",
         }
         self.suffix = "_suffix"
@@ -25,6 +25,38 @@ class TestGetPartitionedFiles(unittest.TestCase):
     #
     # START get_partitioned_files
     #
+
+    @parameterized.expand([(["quarter"],), (None,), ([],)])
+    def test_reject_non_partition_column(self, columns: list[str] | None) -> None:
+        self.fs.glob.return_value = [
+            "gs://example_bucket/table1/quarter=1/data.parquet"
+        ]
+        with self.assertRaisesRegex(ValueError, "table1.*year"):
+            get_partitioned_files(
+                table_name=self.table_name,
+                instance_name=self.instance_name,
+                table_config={**self.table_config, "partition_columns": columns},
+                suffix=self.suffix,
+                fs=self.fs,
+                partition_select={"year": ["2025"]},
+            )
+        self.fs.glob.assert_not_called()
+
+    def test_missing_partition_value_returns_no_files(self) -> None:
+        self.fs.glob.return_value = [
+            "gs://example_bucket/table1/partition_col1=value2/data.parquet"
+        ]
+        self.assertEqual(
+            get_partitioned_files(
+                table_name=self.table_name,
+                instance_name=self.instance_name,
+                table_config=self.table_config,
+                suffix=self.suffix,
+                fs=self.fs,
+                partition_select=self.partition_select,
+            ),
+            [],
+        )
 
     def test_get_partitioned_files_no_partition_select(self) -> None:
         # Setup mocks
