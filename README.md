@@ -100,6 +100,8 @@ Partitioning the table by one or more columns will help improve query performanc
 ### SQL Query Support
 
 Query your tables with SQL syntax. You can optionally specify the partition to be queried.
+Each key in a table's `partition_select` must be a configured partition column.
+An unknown column raises `ValueError`. Use a SQL `WHERE` clause to filter other columns.
 
 ```python
 prodcombasen.query(
